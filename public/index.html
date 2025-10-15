@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo SSRF Didáctico</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem; }
+      input[type="text"] { width: 480px; }
+      .row { margin-bottom: 1rem; }
+      pre { background: #f6f8fa; padding: 1rem; overflow: auto; max-height: 300px; }
+      code { white-space: pre-wrap; }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Demo SSRF</h1>
+    <p>Prueba la diferencia entre <strong>/fetch</strong> (vulnerable) y <strong>/fetch-safe</strong> (mitigado).</p>
+
+    <div class="row">
+      <label>URL objetivo:</label><br />
+      <input id="target" type="text" value="http://example.com" />
+    </div>
+
+    <div class="row">
+      <button id="btn-vuln">Llamar /fetch (vulnerable)</button>
+      <button id="btn-safe">Llamar /fetch-safe (seguro)</button>
+      <button id="btn-attack">SSRF contra servicio interno</button>
+    </div>
+
+    <div class="cols">
+      <div>
+        <h3>Respuesta vulnerable</h3>
+        <pre><code id="out-vuln"></code></pre>
+      </div>
+      <div>
+        <h3>Respuesta segura</h3>
+        <pre><code id="out-safe"></code></pre>
+      </div>
+    </div>
+
+    <script>
+      async function call(path, outId) {
+        const url = document.getElementById('target').value;
+        const out = document.getElementById(outId);
+        out.textContent = 'Cargando...';
+        try {
+          const r = await fetch(`${path}?url=${encodeURIComponent(url)}`);
+          const text = await r.text();
+          out.textContent = text;
+        } catch (e) {
+          out.textContent = String(e);
+        }
+      }
+
+      document.getElementById('btn-vuln').onclick = () => call('/fetch', 'out-vuln');
+      document.getElementById('btn-safe').onclick = () => call('/fetch-safe', 'out-safe');
+      document.getElementById('btn-attack').onclick = () => {
+        document.getElementById('target').value = 'http://127.0.0.1:9000/secret';
+        call('/fetch', 'out-vuln');
+      };
+    </script>
+  </body>
+  </html>
+
+
